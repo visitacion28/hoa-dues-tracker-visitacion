@@ -17,9 +17,10 @@ The homeowners association collects monthly payments from homeowners for securit
 
 | Resource | Fields |
 | --- | --- |
-| Lots | id, block, lot, owner |
-| Dues | id, monthly_amount |
-| Payments | id, lot_id, amount, payment_date |
+| Users | id, name, email, password, role |
+| Lots | id, block, lot, owner, user_id, status |
+| Dues | id, month, monthly_amount, description |
+| Payments | id, lot_id, due_id, amount, payment_date, method |
 
 ### Key feature
 
@@ -32,3 +33,5 @@ The system can calculate how much each homeowner still needs to pay and show how
 - Homeowners can only view their own balance and payment history.
 - Homeowners are not allowed to change dues or payment records.
 - Only the HOA treasurer can see the list of homeowners with unpaid dues for three months or more.
+- A lot cannot pay twice for the same due month. If already paid, the API must return 409.
+- Balance = (Total number of dues x monthly_amount) - Total paid. Months unpaid = Total dues - Number of payments.
