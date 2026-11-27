@@ -34,4 +34,4 @@ The system can calculate how much each homeowner still needs to pay and show how
 - Homeowners are not allowed to change dues or payment records.
 - Only the HOA treasurer can see the list of homeowners with unpaid dues for three months or more.
 - A lot cannot pay twice for the same due month. If already paid, the API must return 409.
-- Balance = (Total number of dues x monthly_amount) - Total paid. Months unpaid = Total dues - Number of payments.
+- Balance = (Total number of dues x monthly_amount) - Total paid. Months unpaid = Total dues - Number of payments.git
