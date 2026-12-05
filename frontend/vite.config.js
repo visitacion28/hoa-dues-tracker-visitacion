@@ -1,7 +1,25 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+
+export default defineConfig({
+  plugins: [react()],
+  server: {
+    host: 'localhost',
+    port: 5173,
+    strictPort: true,
+    proxy: {
+      '/api': {
+        target: 'http://localhost',
+        changeOrigin: true,
+        rewrite: (path) =>
+          path.replace(/^\/api/, '/it304-3c-visitacion-kylle-froi/api'),
+      },
+    },
+  },
+})
+
+
+
 
 // LOCAL DEVELOPMENT
 // Put this whole repo inside XAMPP's htdocs folder, e.g.
@@ -11,18 +29,3 @@ import { fileURLToPath } from 'node:url'
 //   http://localhost/<your-repo-folder>/api/...
 // so your React code always uses the SAME relative path: fetch('/api/notes.php').
 // You don't need to change anything here. The folder name is detected automatically.
-const repoFolder = path.basename(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'))
-
-export default defineConfig({
-  plugins: [react()],
-  base: '/',
-  server: {
-    proxy: {
-      '/api': {
-        target: 'http://localhost',
-        changeOrigin: true,
-        rewrite: (p) => `/${repoFolder}${p}`,
-      },
-    },
-  },
-})

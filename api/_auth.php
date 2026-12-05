@@ -1,46 +1,38 @@
 <?php
-// _auth.php - HELPER ONLY, never called directly by React or Postman
-// Gi-tawag ra ni sa sulod sa lots.php, dues.php, payments.php, login.php
-require_once __DIR__ . '/db.php';
+declare(strict_types=1);
 
-function getCurrentUser() {
-    if (session_status() === PHP_SESSION_NONE) {
-        session_start();
-    }
-    // 1. Kung naka-session login (gikan sa test-login.html / React)
-    if (!empty($_SESSION['user'])) {
-        return $_SESSION['user'];
-    }
-    // 2. Kung naay Authorization: Bearer <user_id> gikan sa Postman
-    $headers = function_exists('getallheaders') ? getallheaders() : [];
-    $auth = $headers['Authorization'] ?? $headers['authorization'] ?? '';
-    $token = str_replace('Bearer ', '', $auth);
-    if ($token) {
-        $pdo = db();
-        $stmt = $pdo->prepare("SELECT id, name, email, role FROM users WHERE id = ?");
-        $stmt->execute([$token]);
-        $user = $stmt->fetch(PDO::FETCH_ASSOC);
-        if ($user) return $user;
-    }
-    return null;
+require_once __DIR__ . '/_response.php';
+
+function currentUser(): ?array {
+    return $_SESSION['user'] ?? null;
 }
 
-function requireLogin() {
-    $user = getCurrentUser();
+function requireLogin(): array {
+    $user = currentUser();
+
     if (!$user) {
-        http_response_code(401);
-        echo json_encode(["error" => "Login required"]);
-        exit;
+        jsonResponse(401, [
+            'success' => false,
+            'message' => 'Please log in first.'
+        ]);
     }
+
     return $user;
 }
 
-function requireRole($user, $role) {
-    // Rule: Only treasurer can add/edit/delete lots, dues, payments
-    if ($user['role'] !== $role) {
-        http_response_code(403);
-        echo json_encode(["error" => "Forbidden: treasurer only"]);
-        exit;
+function requireRole(string $role): array {
+    $user = requireLogin();
+
+    if (($user['role'] ?? '') !== $role) {
+        jsonResponse(403, [
+            'success' => false,
+            'message' => 'You do not have permission to perform this action.'
+        ]);
     }
+
+    return $user;
 }
-?>
+
+function requireTreasurer(): array {
+    return requireRole('treasurer');
+}

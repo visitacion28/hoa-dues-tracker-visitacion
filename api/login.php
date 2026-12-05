@@ -1,40 +1,46 @@
 <?php
-session_start();
-$origin = $_SERVER['HTTP_ORIGIN'] ?? 'http://localhost:5173';
-header("Access-Control-Allow-Origin: $origin");
-header('Access-Control-Allow-Credentials: true');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
-header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { exit(0); }
+require_once __DIR__ . '/_db.php';
+require_once __DIR__ . '/_response.php';
 
+requireMethod(['POST']);
 
-require __DIR__ . '/db.php';
+$data = getJsonInput();
 
+$email = trim((string)($data['email'] ?? ''));
+$password = (string)($data['password'] ?? '');
 
-$pdo = db();
-
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    json_out(['error' => 'POST only'], 405);
+if ($email === '' || $password === '') {
+    jsonResponse(422, [
+        'success' => false,
+        'message' => 'Email and password are required.'
+    ]);
 }
 
-$input = json_decode(file_get_contents('php://input'), true);
-$email = trim($input['email'] ?? '');
-$password = $input['password'] ?? '';
+$stmt = $pdo->prepare(
+    'SELECT id, name, email, password, role
+     FROM users
+     WHERE email = ?
+     LIMIT 1'
+);
 
-if (!$email || !$password) {
-    json_out(['error' => 'Email and password required'], 400);
-}
-
-$stmt = db()->prepare("SELECT * FROM users WHERE email = ? LIMIT 1");
 $stmt->execute([$email]);
 $user = $stmt->fetch();
 
 if (!$user || !password_verify($password, $user['password'])) {
-    json_out(['error' => 'Invalid email or password'], 401);
+    jsonResponse(401, [
+        'success' => false,
+        'message' => 'Invalid email or password.'
+    ]);
 }
 
+session_regenerate_id(true);
+
 unset($user['password']);
+
 $_SESSION['user'] = $user;
-$_SESSION['user_id'] = $user['id'];
-$_SESSION['role'] = $user['role'];
-json_out(['ok' => true, 'user' => $user]);
+
+jsonResponse(200, [
+    'success' => true,
+    'message' => 'Login successful.',
+    'user' => $user
+]);
