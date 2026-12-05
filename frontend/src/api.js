@@ -5,19 +5,40 @@
 //   - production(https://<you>.aws-deployhost.online/api/...)
 // Never hard-code http://localhost/... in your React code.
 
-async function request(path, options = {}) {
-  const res = await fetch(`/api/${path}`, {
-    headers: { 'Content-Type': 'application/json' },
-    ...options,
-  })
-  const data = await res.json().catch(() => ({}))
-  if (!res.ok) throw new Error(data.error || `Request failed (${res.status})`)
-  return data
-}
 
-export const api = {
-  get: (path) => request(path),
-  post: (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) }),
-  put: (path, body) => request(path, { method: 'PUT', body: JSON.stringify(body) }),
-  del: (path) => request(path, { method: 'DELETE' }),
+const API = "/api";
+
+export async function apiRequest(endpoint, options = {}) {
+  let response;
+
+  try {
+    response = await fetch(`${API}/${endpoint}`, {
+      credentials: "include",
+      ...options,
+      headers: {
+        "Content-Type": "application/json",
+        ...(options.headers || {}),
+      },
+    });
+  } catch (error) {
+    throw new Error(
+      "Cannot connect to the PHP API. Check Apache and your Vite proxy."
+    );
+  }
+
+  let result;
+
+  try {
+    result = await response.json();
+  } catch {
+    throw new Error("The PHP API returned an invalid response.");
+  }
+
+  if (!response.ok || result.success === false) {
+    throw new Error(
+      result.message || `Request failed: ${response.status}`
+    );
+  }
+
+  return result;
 }

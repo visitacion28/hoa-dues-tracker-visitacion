@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from "react";
+import { apiRequest } from "./api";
 
-const API = "/api";
 
 const emptyLot = {
   block_no: "",
@@ -25,24 +25,6 @@ const emptyPayment = {
   method: "cash",
 };
 
-async function apiRequest(endpoint, options = {}) {
-  const response = await fetch(`${API}/${endpoint}`, {
-    credentials: "include",
-    ...options,
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers || {}),
-    },
-  });
-
-  const result = await response.json();
-
-  if (!response.ok || result.success === false) {
-    throw new Error(result.message || "Something went wrong.");
-  }
-
-  return result;
-}
 
 function money(value) {
   return Number(value || 0).toLocaleString("en-PH", {
