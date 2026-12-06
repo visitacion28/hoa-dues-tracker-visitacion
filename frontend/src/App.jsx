@@ -317,7 +317,7 @@ export default function App() {
             <strong>Demo Accounts</strong>
             <p>Treasurer: treasurer@hoa.test</p>
             <p>Homeowner: maria@hoa.test</p>
-            <p>Password: password123</p>
+            <p>Password: password</p>
           </div>
         </form>
       </div>
