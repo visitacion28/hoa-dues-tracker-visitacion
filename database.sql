@@ -5,12 +5,6 @@
 -- Developer: Kylle Froi Visitacion (BSIT-3C)
 -- =====================================================
 
-CREATE DATABASE IF NOT EXISTS kapitbahayhoa
-CHARACTER SET utf8mb4
-COLLATE utf8mb4_unicode_ci;
-
-USE kapitbahayhoa;
-
 -- =====================================================
 -- 1. USERS TABLE
 -- =====================================================
