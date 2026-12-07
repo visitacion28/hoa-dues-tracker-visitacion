@@ -28,10 +28,20 @@ if (file_exists($localConfig)) {
   }
 }
 
-$DB_HOST = envOr(['DB_HOST','MYSQLHOST','MYSQL_HOST'], '127.0.0.1');
-$DB_NAME = envOr(['DB_NAME','DB_DATABASE','MYSQLDATABASE','MYSQL_DATABASE'], 'hoe_dues_tracker');
-$DB_USER = envOr(['DB_USER','DB_USERNAME','MYSQLUSER','MYSQL_USER'], 'root');
-$DB_PASS = envOr(['DB_PASS','DB_PASSWORD','MYSQLPASSWORD','MYSQL_PASSWORD'], '');
+// Some hosts give ONE connection string instead of separate settings,
+// e.g. mysql://user:pass@host:3306/dbname  (DATABASE_URL / MYSQL_URL)
+$urlParts = [];
+$dbUrl = envOr(['DATABASE_URL', 'MYSQL_URL', 'JAWSDB_URL', 'CLEARDB_DATABASE_URL'], '');
+if ($dbUrl !== '') {
+  $parsed = parse_url($dbUrl);
+  if (is_array($parsed)) $urlParts = $parsed;
+}
+
+$DB_HOST = envOr(['DB_HOST','DB_SERVER','DATABASE_HOST','MYSQLHOST','MYSQL_HOST','MYSQL_ADDON_HOST'], $urlParts['host'] ?? '127.0.0.1');
+$DB_PORT = envOr(['DB_PORT','DATABASE_PORT','MYSQLPORT','MYSQL_PORT','MYSQL_ADDON_PORT'], (string)($urlParts['port'] ?? '3306'));
+$DB_NAME = envOr(['DB_NAME','DB_DATABASE','DATABASE_NAME','MYSQLDATABASE','MYSQL_DATABASE','MYSQL_ADDON_DB'], isset($urlParts['path']) ? ltrim($urlParts['path'], '/') : 'hoe_dues_tracker');
+$DB_USER = envOr(['DB_USER','DB_USERNAME','DATABASE_USER','MYSQLUSER','MYSQL_USER','MYSQL_ADDON_USER'], isset($urlParts['user']) ? urldecode($urlParts['user']) : 'root');
+$DB_PASS = envOr(['DB_PASS','DB_PASSWORD','DATABASE_PASSWORD','MYSQLPASSWORD','MYSQL_PASSWORD','MYSQL_ROOT_PASSWORD','MYSQL_ADDON_PASSWORD'], isset($urlParts['pass']) ? urldecode($urlParts['pass']) : '');
 
 $origin = $_SERVER['HTTP_ORIGIN'] ?? '';
 $allowedOrigins = [
@@ -63,18 +73,36 @@ session_set_cookie_params([
 if (session_status() !== PHP_SESSION_ACTIVE) {
   session_start();
 }
-try {
-  $pdo = new PDO(
-    'mysql:host=' . $DB_HOST . ';dbname=' . $DB_NAME . ';charset=utf8mb4',
-    $DB_USER,
-    $DB_PASS,
-    [
-      PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-      PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-      PDO::ATTR_EMULATE_PREPARES => false
-    ]
-  );
-} catch (PDOException $e) {
+// Try the configured host first. On some servers "localhost" (socket) works but
+// "127.0.0.1" (TCP) does not, or the other way around, so we try both.
+$hostsToTry = array_values(array_unique([$DB_HOST, $DB_HOST === '127.0.0.1' ? 'localhost' : '127.0.0.1']));
+if ($DB_HOST !== '127.0.0.1' && $DB_HOST !== 'localhost') {
+  $hostsToTry = [$DB_HOST]; // a real remote host: don't guess
+}
+
+$pdo = null;
+$lastError = '';
+foreach ($hostsToTry as $host) {
+  try {
+    $pdo = new PDO(
+      'mysql:host=' . $host . ';port=' . $DB_PORT . ';dbname=' . $DB_NAME . ';charset=utf8mb4',
+      $DB_USER,
+      $DB_PASS,
+      [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+        PDO::ATTR_TIMEOUT => 5
+      ]
+    );
+    break;
+  } catch (PDOException $e) {
+    $lastError = $e->getMessage();
+    error_log('[KapitbahayHOA] DB connect failed (host=' . $host . ', db=' . $DB_NAME . ', user=' . $DB_USER . '): ' . $lastError);
+  }
+}
+
+if (!$pdo) {
   http_response_code(500);
   echo json_encode([
     'success' => false,
