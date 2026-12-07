@@ -1,28 +1,62 @@
 <?php
-// ---------------------------------------------------------------
-// In api/_db.php, REPLACE the whole block that starts with
-//     $localConfig = DIR . '/config.local.php';
-// and ends with the closing } of  if (file_exists($localConfig)) { ... }
-// with this block. Everything else in the file stays the same.
-// ---------------------------------------------------------------
+declare(strict_types=1);
 
-// Load the database settings from the FIRST file found:
-//   1. ../../config.php  -> created by the DeployHost server (staging + production)
-//   2. config.local.php  -> your laptop only (never pushed to GitHub)
-$serverConfig = _DIR_ . '/../../config.php';
-$localConfig  = _DIR_ . '/config.local.php';
-$configFile   = is_file($serverConfig) ? $serverConfig : (is_file($localConfig) ? $localConfig : null);
+const DB_HOST = '127.0.0.1';
+const DB_NAME = 'hoe_dues_tracker';
+const DB_USER = 'root';
+const DB_PASS = '';
 
-if ($configFile !== null) {
-  $cfg = include $configFile;
-  if (is_array($cfg)) {
-    $map = ['host' => 'DB_HOST', 'name' => 'DB_NAME', 'user' => 'DB_USER', 'pass' => 'DB_PASS', 'port' => 'DB_PORT'];
-    foreach ($map as $key => $env) {
-      $value = $cfg['db_' . $key] ?? $cfg[$key] ?? null;   // accepts db_host or host
-      if ($value !== null && $value !== '') {
-        $_ENV[$env] = (string)$value;
-        $_SERVER[$env] = (string)$value;
-      }
-    }
-  }
+$origin = $_SERVER['HTTP_ORIGIN'] ?? '';
+$allowedOrigins = [
+    'http://localhost:5173',
+    'http://127.0.0.1:5173'
+];
+
+if (in_array($origin, $allowedOrigins, true)) {
+    header("Access-Control-Allow-Origin: $origin");
+    header('Access-Control-Allow-Credentials: true');
+    header('Vary: Origin');
+}
+
+header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
+header('Access-Control-Allow-Headers: Content-Type');
+header('Content-Type: application/json; charset=utf-8');
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') === 'OPTIONS') {
+    http_response_code(204);
+    exit;
+}
+
+$isHttps = !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off';
+
+session_set_cookie_params([
+    'lifetime' => 0,
+    'path' => '/',
+    'secure' => $isHttps,
+    'httponly' => true,
+    'samesite' => 'Lax'
+]);
+
+if (session_status() !== PHP_SESSION_ACTIVE) {
+    session_start();
+}
+
+try {
+    $pdo = new PDO(
+        'mysql:host=' . DB_HOST . ';dbname=' . DB_NAME . ';charset=utf8mb4',
+        DB_USER,
+        DB_PASS,
+        [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false
+        ]
+    );
+} catch (PDOException $e) {
+    http_response_code(500);
+    echo json_encode([
+        'success' => false,
+        'message' => 'Database connection failed. Check your database settings.'
+    ]);
+    exit;
 }
