@@ -13,6 +13,8 @@ function envOr($keys, $fallback) {
   return $fallback;
 }
 
+$localConfig = __DIR__ . '/config.local.php';
+
 $DB_HOST = envOr(['DB_HOST','MYSQLHOST','MYSQL_HOST'], '127.0.0.1');
 $DB_NAME = envOr(['DB_NAME','DB_DATABASE','MYSQLDATABASE','MYSQL_DATABASE'], 'kapitbahayhoa');
 $DB_USER = envOr(['DB_USER','DB_USERNAME','MYSQLUSER','MYSQL_USER'], 'root');
