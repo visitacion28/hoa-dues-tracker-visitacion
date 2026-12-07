@@ -1,7 +1,7 @@
 <?php declare(strict_types=1);
 
-// FIX: Sa localhost, gamita ang localhost. Sa DeployHost, gamita ang Env nga gihatag sa DeployHost.
-// Walay password nga naka-hardcode diri, gikan sa Env tanan sa staging.
+// FIX: Sa localhost, gamita ang config.local.php. Sa DeployHost, gamita ang config nga gihatag sa DeployHost.
+// Walay password nga naka-hardcode diri.
 
 function envOr($keys, $fallback) {
   foreach ((array)$keys as $k) {
@@ -13,23 +13,23 @@ function envOr($keys, $fallback) {
   return $fallback;
 }
 
-$localConfig = _DIR_ . '/config.local.php';
+$localConfig = __DIR__ . '/config.local.php';
 if (file_exists($localConfig)) {
-    $cfg = include $localConfig;
-    if (is_array($cfg)) {
-        if (!empty($cfg['db_host'])) $_ENV['DB_HOST'] = $cfg['db_host'];
-        if (!empty($cfg['db_name'])) $_ENV['DB_NAME'] = $cfg['db_name'];
-        if (!empty($cfg['db_user'])) $_ENV['DB_USER'] = $cfg['db_user'];
-        if (isset($cfg['db_pass'])) $_ENV['DB_PASS'] = $cfg['db_pass'];
-        $_SERVER['DB_HOST'] = $_ENV['DB_HOST'];
-        $_SERVER['DB_NAME'] = $_ENV['DB_NAME'];
-        $_SERVER['DB_USER'] = $_ENV['DB_USER'];
-        $_SERVER['DB_PASS'] = $_ENV['DB_PASS'];
-    }
+  $cfg = include $localConfig;
+  if (is_array($cfg)) {
+    if (!empty($cfg['db_host'])) $_ENV['DB_HOST'] = $cfg['db_host'];
+    if (!empty($cfg['db_name'])) $_ENV['DB_NAME'] = $cfg['db_name'];
+    if (!empty($cfg['db_user'])) $_ENV['DB_USER'] = $cfg['db_user'];
+    if (isset($cfg['db_pass'])) $_ENV['DB_PASS'] = $cfg['db_pass'];
+    $_SERVER['DB_HOST'] = $_ENV['DB_HOST'];
+    $_SERVER['DB_NAME'] = $_ENV['DB_NAME'];
+    $_SERVER['DB_USER'] = $_ENV['DB_USER'];
+    $_SERVER['DB_PASS'] = $_ENV['DB_PASS'];
+  }
 }
 
 $DB_HOST = envOr(['DB_HOST','MYSQLHOST','MYSQL_HOST'], '127.0.0.1');
-$DB_NAME = envOr(['DB_NAME','DB_DATABASE','MYSQLDATABASE','MYSQL_DATABASE'], 'kapitbahayhoa');
+$DB_NAME = envOr(['DB_NAME','DB_DATABASE','MYSQLDATABASE','MYSQL_DATABASE'], 'hoe_dues_tracker');
 $DB_USER = envOr(['DB_USER','DB_USERNAME','MYSQLUSER','MYSQL_USER'], 'root');
 $DB_PASS = envOr(['DB_PASS','DB_PASSWORD','MYSQLPASSWORD','MYSQL_PASSWORD'], '');
 
