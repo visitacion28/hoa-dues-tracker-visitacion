@@ -13,7 +13,20 @@ function envOr($keys, $fallback) {
   return $fallback;
 }
 
-$localConfig = __DIR__ . '/config.local.php';
+$localConfig = _DIR_ . '/config.local.php';
+if (file_exists($localConfig)) {
+    $cfg = include $localConfig;
+    if (is_array($cfg)) {
+        if (!empty($cfg['db_host'])) $_ENV['DB_HOST'] = $cfg['db_host'];
+        if (!empty($cfg['db_name'])) $_ENV['DB_NAME'] = $cfg['db_name'];
+        if (!empty($cfg['db_user'])) $_ENV['DB_USER'] = $cfg['db_user'];
+        if (isset($cfg['db_pass'])) $_ENV['DB_PASS'] = $cfg['db_pass'];
+        $_SERVER['DB_HOST'] = $_ENV['DB_HOST'];
+        $_SERVER['DB_NAME'] = $_ENV['DB_NAME'];
+        $_SERVER['DB_USER'] = $_ENV['DB_USER'];
+        $_SERVER['DB_PASS'] = $_ENV['DB_PASS'];
+    }
+}
 
 $DB_HOST = envOr(['DB_HOST','MYSQLHOST','MYSQL_HOST'], '127.0.0.1');
 $DB_NAME = envOr(['DB_NAME','DB_DATABASE','MYSQLDATABASE','MYSQL_DATABASE'], 'kapitbahayhoa');
