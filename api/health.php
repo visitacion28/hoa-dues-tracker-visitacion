@@ -1,23 +1,11 @@
 <?php
-require_once __DIR__ . '/_db.php';
-require_once __DIR__ . '/_response.php';
+require __DIR__ . '/_db.php';
 
 try {
-    $pdo->query("SELECT 1");
-
-    jsonResponse(200, [
-        "success" => true,
-        "message" => "KapitbahayHOA API is running.",
-        "database" => "Connected",
-        "status" => "OK"
-    ]);
-
-} catch (PDOException $e) {
-    jsonResponse(500, [
-        "success" => false,
-        "message" => "API is running, but database connection failed.",
-        "database" => "Disconnected",
-        "status" => "ERROR"
-    ]);
+  $pdo = get_db();
+  $pdo->query("SELECT 1");
+  echo json_encode(['ok' => true, 'db' => 'connected']);
+} catch (Throwable $e) {
+  http_response_code(500);
+  echo json_encode(['ok' => false, 'error' => 'Database connection failed. Check your database settings.']);
 }
-
