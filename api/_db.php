@@ -2,7 +2,7 @@
 declare(strict_types=1);
 
 const DB_HOST = '127.0.0.1';
-const DB_NAME = 'hoe_dues_tracker';
+const DB_NAME = 'hoa_dues_tracker';
 const DB_USER = 'root';
 const DB_PASS = '';
 
